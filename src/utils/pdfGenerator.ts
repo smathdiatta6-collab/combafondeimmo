@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { numberToWordsFrench } from './numberToWords';
+import { drawOfficialStampOnPDF, drawPaidStampOnPDF } from './stampGenerator';
 
 const addFooter = (doc: jsPDF, villaNumber: string = '...') => {
   try {
@@ -11,19 +12,25 @@ const addFooter = (doc: jsPDF, villaNumber: string = '...') => {
     
     for (let i = 1; i <= pageCount; i++) {
       doc.setPage(i);
-      doc.setFontSize(isA6 ? 6 : 8);
-      doc.setTextColor(100);
-      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(isA6 ? 6.5 : 8.5);
+      doc.setTextColor(40, 40, 40);
       
       if (isA6) {
-        const line1 = `CITE GABON RUFISQUE / VILLA N0 ${villaNumber || '...'} BP733 Rufisque`;
-        const line2 = `coumbafonde@gmail.com / RCCM : SN-DKR.2014-19303 / NINEA : 005265071`;
+        doc.setFont('times', 'normal');
+        const line1 = `CITE GABON RUFISQUE / VILLA N° ${villaNumber || '...'} BP 733 Rufisque`;
         doc.text(line1, pageWidth / 2, pageHeight - 7, { align: 'center' });
-        doc.text(line2, pageWidth / 2, pageHeight - 4, { align: 'center' });
+        doc.setFont('times', 'bold');
+        const line2 = `RC : SN-DKR.2014-A-193003  •  NINEA : 005265071  •  Tél : +221 551 96 83`;
+        doc.text(line2, pageWidth / 2, pageHeight - 3.5, { align: 'center' });
       } else {
-        const footerText = `CITE GABON RUFISQUE / VILLA N0 ${villaNumber || '...'} BP733 Rufisque / coumbafonde@gmail.com / RCCM : SN-DKR.2014-19303 / NINEA : 005265071`;
-        doc.text(footerText, pageWidth / 2, pageHeight - 8, { align: 'center' });
+        doc.setFont('times', 'normal');
+        const line1 = `COUMBA FONDE IMMO — Cité Gabon Rufisque / Villa N° ${villaNumber || '...'} BP 733 Rufisque — coumbafonde@gmail.com`;
+        doc.text(line1, pageWidth / 2, pageHeight - 9, { align: 'center' });
+        doc.setFont('times', 'bold');
+        const line2 = `RC : SN-DKR.2014-A-193003   •   NINEA : 005265071   •   Tél : +221 551 96 83`;
+        doc.text(line2, pageWidth / 2, pageHeight - 4.5, { align: 'center' });
       }
+      doc.setTextColor(0);
     }
   } catch (error) {
     console.error('Error adding footer:', error);
@@ -104,25 +111,40 @@ export const generateReceiptPDF = (receipt: any, contract?: any, paymentMethod?:
     const logoWidth = 60 * logoScale;
     drawLogo(doc, (pageWidth - logoWidth) / 2, currentY, logoScale);
     
-    currentY += 12;
-    doc.setFontSize(10);
+    currentY += 10;
+    doc.setFontSize(11.5);
     doc.setFont('times', 'bold');
     doc.setTextColor(0, 33, 94);
-    doc.text('Tél : 77 551 96 83 - Cité Bata - Rufisque', pageWidth / 2, currentY, { align: 'center' });
+    doc.text('COUMBA FONDE IMMO', pageWidth / 2, currentY, { align: 'center' });
+
+    currentY += 4.2;
+    doc.setFontSize(8.5);
+    doc.setFont('times', 'bold');
+    doc.setTextColor(20, 20, 20);
+    doc.text('RC : SN-DKR.2014-A-193003   •   NINEA : 005265071', pageWidth / 2, currentY, { align: 'center' });
+
+    currentY += 3.8;
+    doc.setFontSize(8);
+    doc.setFont('times', 'normal');
+    doc.setTextColor(60, 60, 60);
+    doc.text('Tél : +221 551 96 83   -   Cité Bata, Rufisque (Dakar)', pageWidth / 2, currentY, { align: 'center' });
     doc.setTextColor(0);
 
     // Total Amount (Clearly separated)
     const totalAmount = (receipt.amount || 0) + (receipt.prestations || 0) + (receipt.timbre || 0) + (receipt.caution || 0);
-    currentY += 15;
-    doc.setFontSize(12);
+    currentY += 11;
+    doc.setFontSize(12.5);
     doc.setFont('times', 'bold');
+    doc.setTextColor(0, 33, 94);
     doc.text(`MONTANT : ${safeToLocaleString(totalAmount)} FCFA`, pageWidth - margin - 10, currentY, { align: 'right' });
+    doc.setTextColor(0);
     
-    currentY += 12;
+    currentY += 10;
     
     // Title
-    doc.setFontSize(16);
+    doc.setFontSize(15);
     doc.setFont('times', 'bold');
+    doc.setTextColor(0, 33, 94);
     if (receipt.customTitle) {
       doc.text(receipt.customTitle, pageWidth / 2, currentY, { align: 'center' });
     } else if ((receipt.caution || 0) > 0 && (receipt.amount || 0) === 0) {
@@ -132,11 +154,12 @@ export const generateReceiptPDF = (receipt: any, contract?: any, paymentMethod?:
     } else {
       doc.text('QUITTANCE DE LOYER', pageWidth / 2, currentY, { align: 'center' });
     }
+    doc.setTextColor(0);
     
-    currentY += 15;
-    doc.setFontSize(12);
+    currentY += 13;
+    doc.setFontSize(11);
     doc.setFont('times', 'normal');
-    const lineSpacing = 12;
+    const lineSpacing = 11;
 
     // Bold fields options
     const isClientNameBold = receipt.boldClientName !== false;
@@ -210,7 +233,20 @@ export const generateReceiptPDF = (receipt: any, contract?: any, paymentMethod?:
     doc.setFont('times', 'bold');
     doc.text('DONT QUITTANCE', pageWidth / 2, currentY, { align: 'center' });
     
+    // Cachet PAYÉ stamped near DONT QUITTANCE / Date
     const formattedDate = receipt.date ? new Date(receipt.date).toLocaleDateString('fr-FR') : '...... / ...... / 20......';
+    if (receipt.includePaidStamp !== false) {
+      const paidStampX = pageWidth - margin - 48;
+      const paidStampY = currentY - 14;
+      drawPaidStampOnPDF(doc, paidStampX, paidStampY, 44, 20, {
+        agencyName: 'COUMBA FONDE IMMO',
+        rccm: 'RC : SN-DKR.2014-A-193003',
+        ninea: 'NINEA : 005265071',
+        phone: '+221 551 96 83',
+        date: formattedDate !== '...... / ...... / 20......' ? formattedDate : undefined
+      });
+    }
+
     currentY += 12;
  
     // Reset font for the date line first
@@ -229,6 +265,35 @@ export const generateReceiptPDF = (receipt: any, contract?: any, paymentMethod?:
       "3. Qu'il n'ait fait faire toutes les réparations locatives à sa charge suivant l'usage ou d'après l'état des lieux s'il en existe un, il ne pourra sous louer en tout ou en partie les locaux cédés sans le consentement du propriétaire.";
     const splitNota = doc.splitTextToSize(notaText, 75);
     doc.text(splitNota, mainX, currentY);
+
+    // Official Stamp & Signature on the right side
+    if (receipt.includeStamp !== false) {
+      const stampBoxX = pageWidth - margin - 42;
+      const stampBoxY = currentY - 2;
+      
+      doc.setFontSize(8.5);
+      doc.setFont('times', 'bold');
+      doc.setTextColor(0, 33, 94);
+      doc.text("L'AGENCE / LA GÉRANTE", pageWidth - margin - 22, stampBoxY, { align: 'center' });
+
+      // Draw official circular stamp
+      drawOfficialStampOnPDF(doc, stampBoxX, stampBoxY + 2, 40, 40, {
+        agencyName: 'COUMBA FONDE IMMO',
+        rccm: 'RC : SN-DKR.2014-A-193003',
+        ninea: 'NINEA : 005265071',
+        phone: '+221 551 96 83',
+        managerTitle: receipt.managerTitle || 'LA GÉRANTE',
+        date: formattedDate !== '...... / ...... / 20......' ? formattedDate : undefined
+      });
+      doc.setTextColor(0);
+    }
+    
+    // Bottom legal line
+    doc.setFontSize(6.5);
+    doc.setFont('times', 'bold');
+    doc.setTextColor(40, 40, 40);
+    doc.text('COUMBA FONDE IMMO — RC : SN-DKR.2014-A-193003 — NINEA : 005265071 — Tél : +221 551 96 83', pageWidth / 2, pageHeight - margin - 1.5, { align: 'center' });
+    doc.setTextColor(0);
     
     doc.save(`Quittance_${receipt.clientName || 'Client'}_${receipt.date || 'Date'}.pdf`);
   } catch (error) {
@@ -250,18 +315,21 @@ export const generateContractPDF = (contract: any) => {
     const logoWidth = 60 * logoScale;
     drawLogo(doc, (pageWidth - logoWidth) / 2, y, logoScale);
     y += 18;
-    doc.setFontSize(12);
-    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(13);
+    doc.setFont('times', 'bold');
     doc.setTextColor(0, 33, 94);
-    doc.text('Tél : 77 551 96 83 - Cité Bata - Rufisque', pageWidth / 2, y, { align: 'center' });
+    doc.text('COUMBA FONDE IMMO', pageWidth / 2, y, { align: 'center' });
+    y += 5;
+    doc.setFontSize(9);
+    doc.setFont('times', 'bold');
+    doc.setTextColor(20, 20, 20);
+    doc.text('RC : SN-DKR.2014-A-193003   •   NINEA : 005265071', pageWidth / 2, y, { align: 'center' });
+    y += 4.5;
+    doc.setFontSize(8.5);
+    doc.setFont('times', 'normal');
+    doc.setTextColor(60, 60, 60);
+    doc.text('Tél : +221 551 96 83   -   Cité Bata, Rufisque (Dakar)', pageWidth / 2, y, { align: 'center' });
     y += 10;
-
-    // Agency Subtitle
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-    doc.setTextColor(100);
-    doc.text('Agence Immobilière - Gestion Locative - Vente - Conseil', pageWidth / 2, y, { align: 'center' });
-    y += 15;
 
     // Contract Title Box
     doc.setDrawColor(30, 58, 138);
@@ -396,7 +464,7 @@ export const generateContractPDF = (contract: any) => {
     y += 15;
 
     // Signatures
-    if (y > 240) {
+    if (y > 225) {
       addFooter(doc, contract.villaNumber);
       doc.addPage();
       y = 30;
@@ -406,10 +474,20 @@ export const generateContractPDF = (contract: any) => {
     doc.text('LA GÉRANTE', margin + 20, y);
     doc.text('LE PRENEUR', pageWidth - margin - 50, y);
     
-    y += 25;
+    // Draw official circular stamp under LA GÉRANTE
+    const contractDate = contract.date ? new Date(contract.date).toLocaleDateString('fr-FR') : new Date().toLocaleDateString('fr-FR');
+    drawOfficialStampOnPDF(doc, margin + 8, y + 4, 38, 38, {
+      agencyName: 'COUMBA FONDE IMMO',
+      rccm: 'RC : SN-DKR.2014-A-193003',
+      ninea: 'NINEA : 005265071',
+      phone: '+221 551 96 83',
+      managerTitle: 'LA GÉRANTE',
+      date: contractDate
+    });
+
+    y += 38;
     doc.setFont('helvetica', 'italic');
     doc.setFontSize(10);
-    const contractDate = contract.date ? new Date(contract.date).toLocaleDateString('fr-FR') : new Date().toLocaleDateString('fr-FR');
     doc.text(`Fait à RUFISQUE, le ${contractDate}`, pageWidth - margin, y, { align: 'right' });
 
     addFooter(doc, contract.villaNumber);
@@ -430,34 +508,48 @@ export const generateMonthlyReportPDF = (report: any) => {
     const reportCurrency = report.reportCurrency !== undefined ? report.reportCurrency : ' FCFA';
     
     // Header
-    const logoScale = isOnePage ? 0.4 : 0.5;
+    const logoScale = isOnePage ? 0.38 : 0.45;
     const logoWidth = 60 * logoScale;
-    drawLogo(doc, (210 - logoWidth) / 2, 10, logoScale);
+    drawLogo(doc, (210 - logoWidth) / 2, isOnePage ? 7 : 8, logoScale);
     
-    doc.setFontSize(isOnePage ? 10 : 12);
-    doc.setFont('helvetica', 'bold');
+    // Agency Legal Header
+    doc.setFontSize(isOnePage ? 11 : 13);
+    doc.setFont('times', 'bold');
     doc.setTextColor(0, 33, 94);
-    doc.text('Tél : 77 551 96 83 - Cité Bata - Rufisque', 105, isOnePage ? 28 : 32, { align: 'center' });
-    
-    doc.setFontSize(isOnePage ? 12 : 14);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Chez : ', 20, isOnePage ? 40 : 48);
+    doc.text('COUMBA FONDE IMMO', 105, isOnePage ? 23 : 26, { align: 'center' });
+
+    doc.setFontSize(isOnePage ? 8.5 : 9.5);
     doc.setFont('times', 'bold');
-    doc.text(report.chez || '...', 35, isOnePage ? 40 : 48);
+    doc.setTextColor(20, 20, 20);
+    doc.text('RC : SN-DKR.2014-A-193003   •   NINEA : 005265071', 105, isOnePage ? 27.5 : 31, { align: 'center' });
+
+    doc.setFontSize(isOnePage ? 8 : 8.5);
+    doc.setFont('times', 'normal');
+    doc.setTextColor(60, 60, 60);
+    doc.text('Tél : +221 551 96 83   -   Cité Bata, Rufisque (Dakar)', 105, isOnePage ? 31.5 : 35.5, { align: 'center' });
+    doc.setTextColor(0);
+    
+    doc.setFontSize(isOnePage ? 11 : 13);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Chez : ', 20, isOnePage ? 39 : 44);
+    doc.setFont('times', 'bold');
+    doc.text(report.chez || '...', 36, isOnePage ? 39 : 44);
     
     doc.setFont('helvetica', 'bold');
-    doc.text('Mois : ', 130, isOnePage ? 40 : 48);
+    doc.text('Mois : ', 130, isOnePage ? 39 : 44);
     doc.setFont('times', 'bold');
-    doc.text(report.mois || '...', 145, isOnePage ? 40 : 48);
+    doc.text(report.mois || '...', 146, isOnePage ? 39 : 44);
     
-    doc.setFontSize(isOnePage ? 14 : 16);
+    doc.setFontSize(isOnePage ? 13 : 15);
+    doc.setTextColor(0, 33, 94);
     if (report.title) {
       doc.setFont('times', 'bold');
-      doc.text(report.title, 105, isOnePage ? 53 : 63, { align: 'center' });
+      doc.text(report.title, 105, isOnePage ? 48 : 54, { align: 'center' });
     } else {
       doc.setFont('helvetica', 'bold');
-      doc.text('BILAN MENSUEL', 105, isOnePage ? 53 : 63, { align: 'center' });
+      doc.text('BILAN MENSUEL', 105, isOnePage ? 48 : 54, { align: 'center' });
     }
+    doc.setTextColor(0);
     
     // Table
     const columns = report.columns || [
@@ -557,7 +649,7 @@ export const generateMonthlyReportPDF = (report: any) => {
       report.tableFontSize === 'large' ? 12 : 10;
 
     autoTable(doc, {
-      startY: isOnePage ? 58 : 65,
+      startY: isOnePage ? 53 : 60,
       head: tableHead,
       body: tableBody,
       theme: 'grid',
@@ -589,9 +681,9 @@ export const generateMonthlyReportPDF = (report: any) => {
     const pageWidth = doc.internal.pageSize.getWidth();
     let currentY = 0;
     
-    // Check if we need a new page for the final section (Arreté + Date + Signatures)
-    // We need about 60mm of space for a comfortable layout, less if one page forced
-    const requiredSpace = isOnePage ? 40 : 60;
+    // Check if we need a new page for the final section (Arreté + Date + Signatures + Stamp)
+    // We need about 65mm of space for a comfortable layout with stamp, less if one page forced
+    const requiredSpace = isOnePage ? (report.hideSignatures ? 30 : 45) : (report.hideSignatures ? 45 : 68);
     
     if (!isOnePage && finalY + requiredSpace > pageHeight - 20) {
       addFooter(doc, report.villaNumber);
@@ -635,11 +727,49 @@ export const generateMonthlyReportPDF = (report: any) => {
     
     currentY += isOnePage ? 10 : 15;
     
-    // 3. Signatures
+    // 3. Signatures & Cachet Officiel
     if (!report.hideSignatures) {
       doc.setFont('helvetica', 'bold');
-      doc.text(report.managerTitle || 'La Gérante', 40, currentY);
-      doc.text(report.bailleurLabel || 'Le BAILLEUR', 140, currentY);
+      const managerLabel = report.managerTitle || 'La Gérante';
+      const bailleurLabel = report.bailleurLabel || 'Le BAILLEUR';
+
+      doc.text(managerLabel, 40, currentY);
+      doc.text(bailleurLabel, 140, currentY);
+
+      // Cachet officiel COUMBA FONDE IMMO en dessous de La Gérante
+      if (report.includeStamp !== false) {
+        const stampSize = isOnePage ? 30 : 38;
+        const stampX = 24; // Centered under/around La Gérante (x=40)
+        const stampY = currentY + (isOnePage ? 2 : 4);
+        drawOfficialStampOnPDF(doc, stampX, stampY, stampSize, stampSize, {
+          agencyName: 'COUMBA FONDE IMMO',
+          rccm: 'RC : SN-DKR.2014-A-193003',
+          ninea: 'NINEA : 005265071',
+          phone: '+221 551 96 83',
+          managerTitle: report.managerTitle || 'LA GÉRANTE',
+          date: formattedReportDate !== '...' ? formattedReportDate : undefined
+        });
+      }
+
+      // Cachet PAYÉ placé en dessous de Le BAILLEUR pour tous les bilans
+      if (report.includePaidStamp !== false) {
+        const paidSizeW = isOnePage ? 38 : 46;
+        const paidSizeH = isOnePage ? 18 : 22;
+        const bailleurTextWidth = doc.getTextWidth(bailleurLabel);
+        const bailleurCenterX = 140 + bailleurTextWidth / 2;
+        let paidX = bailleurCenterX - paidSizeW / 2;
+        if (paidX + paidSizeW > pageWidth - 12) {
+          paidX = pageWidth - 12 - paidSizeW;
+        }
+        const paidY = currentY + (isOnePage ? 3 : 5);
+        drawPaidStampOnPDF(doc, paidX, paidY, paidSizeW, paidSizeH, {
+          agencyName: 'COUMBA FONDE IMMO',
+          rccm: 'RC : SN-DKR.2014-A-193003',
+          ninea: 'NINEA : 005265071',
+          phone: '+221 551 96 83',
+          date: formattedReportDate !== '...' ? formattedReportDate : undefined
+        });
+      }
     }
     
     if (!report.hideFooter) {

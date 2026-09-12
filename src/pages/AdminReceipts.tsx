@@ -2,12 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { collection, addDoc, getDocs, deleteDoc, doc, updateDoc } from 'firebase/firestore';
-import { Receipt, Trash2, Plus, ArrowLeft, Printer, Download, Edit2, Copy, Search, CreditCard, X, Building, Layers, List } from 'lucide-react';
+import { Receipt, Trash2, Plus, ArrowLeft, Printer, Download, Edit2, Copy, Search, CreditCard, X, Building, Layers, List, Stamp } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { generateReceiptPDF } from '../utils/pdfGenerator';
 import { numberToWordsFrench } from '../utils/numberToWords';
 import Logo from '../components/Logo';
 import Modal from '../components/Modal';
+import StampModal from '../components/StampModal';
 import { createNotification } from '../services/NotificationService';
 
 const AdminReceipts: React.FC = () => {
@@ -136,8 +137,11 @@ const AdminReceipts: React.FC = () => {
     boldPeriodLabel: true,
     boldPropertyAddress: true,
     boldPeriodDates: false,
-    boldFaitA: false
+    boldFaitA: false,
+    includeStamp: true,
+    includePaidStamp: true
   });
+  const [showStampModal, setShowStampModal] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -254,6 +258,8 @@ const AdminReceipts: React.FC = () => {
           boldPropertyAddress: true,
           boldPeriodDates: false,
           boldFaitA: false,
+          includeStamp: true,
+          includePaidStamp: true,
           createdByUID: user?.uid,
           createdBy: user?.email?.toLowerCase() || '',
           createdByName: user?.displayName || user?.email,
@@ -388,7 +394,9 @@ const AdminReceipts: React.FC = () => {
         boldPeriodLabel: true,
         boldPropertyAddress: true,
         boldPeriodDates: false,
-        boldFaitA: false
+        boldFaitA: false,
+        includeStamp: true,
+        includePaidStamp: true
       });
       setIsAdding(false);
       setEditingId(null);
@@ -429,7 +437,9 @@ const AdminReceipts: React.FC = () => {
       boldPeriodLabel: receipt.boldPeriodLabel !== undefined ? receipt.boldPeriodLabel : true,
       boldPropertyAddress: receipt.boldPropertyAddress !== undefined ? receipt.boldPropertyAddress : true,
       boldPeriodDates: receipt.boldPeriodDates !== undefined ? receipt.boldPeriodDates : false,
-      boldFaitA: receipt.boldFaitA !== undefined ? receipt.boldFaitA : false
+      boldFaitA: receipt.boldFaitA !== undefined ? receipt.boldFaitA : false,
+      includeStamp: receipt.includeStamp !== false,
+      includePaidStamp: receipt.includePaidStamp !== false
     });
     setEditingId(receipt.id);
     setIsAdding(true);
@@ -466,7 +476,9 @@ const AdminReceipts: React.FC = () => {
       boldPeriodLabel: receipt.boldPeriodLabel !== undefined ? receipt.boldPeriodLabel : true,
       boldPropertyAddress: receipt.boldPropertyAddress !== undefined ? receipt.boldPropertyAddress : true,
       boldPeriodDates: receipt.boldPeriodDates !== undefined ? receipt.boldPeriodDates : false,
-      boldFaitA: receipt.boldFaitA !== undefined ? receipt.boldFaitA : false
+      boldFaitA: receipt.boldFaitA !== undefined ? receipt.boldFaitA : false,
+      includeStamp: receipt.includeStamp !== false,
+      includePaidStamp: receipt.includePaidStamp !== false
     });
     setEditingId(null);
     setIsAdding(true);
@@ -681,6 +693,15 @@ const AdminReceipts: React.FC = () => {
             </div>
           </div>
           <div className="flex flex-wrap gap-4">
+            <button
+              type="button"
+              onClick={() => setShowStampModal(true)}
+              className="bg-white text-blue-900 border border-blue-200 px-6 py-3 rounded-2xl font-bold flex items-center gap-2 hover:bg-blue-50 transition-all shadow-sm"
+              title="Configurer ou prévisualiser le cachet officiel et signature"
+            >
+              <Stamp size={20} className="text-blue-600" />
+              Gérer le cachet
+            </button>
             <button
               onClick={handleRemoveDuplicates}
               className="bg-red-50 text-red-600 px-6 py-3 rounded-2xl font-bold flex items-center gap-2 hover:bg-red-100 transition-all border border-red-200"
@@ -1295,6 +1316,68 @@ const AdminReceipts: React.FC = () => {
               </div>
             </div>
 
+            {/* Cachets & Signature sur Quittance */}
+            <div className="md:col-span-2 space-y-3">
+              {/* Cachet 1: Agence Coumba Fonde Immo */}
+              <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-5 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-blue-900 text-white flex items-center justify-center shrink-0 shadow-sm">
+                      <Stamp size={20} />
+                    </div>
+                    <div>
+                      <label className="flex items-center gap-2.5 cursor-pointer font-bold text-gray-900 text-sm">
+                        <input
+                          type="checkbox"
+                          className="w-5 h-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                          checked={newReceipt.includeStamp !== false}
+                          onChange={(e) => setNewReceipt({ ...newReceipt, includeStamp: e.target.checked })}
+                        />
+                        <span>Cachet Officiel Agence COUMBA FONDE IMMO</span>
+                      </label>
+                      <p className="text-xs text-blue-800/80 mt-1 font-mono">
+                        RC : SN-DKR.2014-A-193003 • NINEA : 005265071 • Tél : +221 551 96 83 (avec signature Gérance)
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowStampModal(true)}
+                    className="bg-white hover:bg-blue-100 text-blue-900 border border-blue-300 font-bold text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition-colors self-start sm:self-auto shrink-0 shadow-sm"
+                  >
+                    <Stamp size={14} />
+                    Gérer les 2 cachets
+                  </button>
+                </div>
+              </div>
+
+              {/* Cachet 2: PAYÉ */}
+              <div className="bg-red-50/70 border border-red-200 rounded-2xl p-5 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-red-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+                      <span className="font-black text-xs">PAYÉ</span>
+                    </div>
+                    <div>
+                      <label className="flex items-center gap-2.5 cursor-pointer font-bold text-gray-900 text-sm">
+                        <input
+                          type="checkbox"
+                          className="w-5 h-5 rounded border-gray-300 text-red-600 focus:ring-red-500 cursor-pointer"
+                          checked={newReceipt.includePaidStamp !== false}
+                          onChange={(e) => setNewReceipt({ ...newReceipt, includePaidStamp: e.target.checked })}
+                        />
+                        <span>Apposer le tampon encreur rouge « PAYÉ »</span>
+                      </label>
+                      <p className="text-xs text-red-800/80 mt-1">
+                        Cachet rectangulaire incliné attestant du paiement acquitté avec date et mention de l'agence.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div className="flex gap-4 md:col-span-2 pt-4">
               <button type="submit" className="flex-1 bg-blue-900 text-white px-8 py-4 rounded-2xl font-bold hover:bg-blue-800 transition-all shadow-lg">
                 {editingId ? 'Mettre à jour' : 'Générer'}
@@ -1331,7 +1414,9 @@ const AdminReceipts: React.FC = () => {
                   boldPeriodLabel: true,
                   boldPropertyAddress: true,
                   boldPeriodDates: false,
-                  boldFaitA: false
+                  boldFaitA: false,
+                  includeStamp: true,
+                  includePaidStamp: true
                 });
               }} className="px-8 py-4 bg-gray-100 text-gray-600 rounded-2xl font-bold hover:bg-gray-200 transition-all">
                 Annuler
@@ -1404,11 +1489,18 @@ const AdminReceipts: React.FC = () => {
                         )}
                         <div className="flex justify-between items-center mb-4">
                           <p className="text-green-600 font-bold text-lg">{formatAmount((receipt.amount || 0) + (receipt.prestations || 0) + (receipt.timbre || 0) + (receipt.caution || 0))} FCFA</p>
-                          <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase ${
-                            receipt.status === 'Payé' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'
-                          }`}>
-                            {receipt.status || 'Payé'}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {receipt.includeStamp !== false && (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-800 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full" title="Cachet officiel apposé sur le PDF">
+                                <Stamp size={11} /> Cachet
+                              </span>
+                            )}
+                            <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase ${
+                              receipt.status === 'Payé' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'
+                            }`}>
+                              {receipt.status || 'Payé'}
+                            </span>
+                          </div>
                         </div>
                         
                         <div className="space-y-1 text-sm text-gray-500 border-t border-gray-100 pt-3 mt-3">
@@ -1515,11 +1607,18 @@ const AdminReceipts: React.FC = () => {
                   )}
                   <div className="flex justify-between items-center mb-4">
                     <p className="text-green-600 font-bold text-lg">{formatAmount((receipt.amount || 0) + (receipt.prestations || 0) + (receipt.timbre || 0) + (receipt.caution || 0))} FCFA</p>
-                    <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase ${
-                      receipt.status === 'Payé' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'
-                    }`}>
-                      {receipt.status || 'Payé'}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {receipt.includeStamp !== false && (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-800 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full" title="Cachet officiel apposé sur le PDF">
+                          <Stamp size={11} /> Cachet
+                        </span>
+                      )}
+                      <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase ${
+                        receipt.status === 'Payé' ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'
+                      }`}>
+                        {receipt.status || 'Payé'}
+                      </span>
+                    </div>
                   </div>
                   
                   <div className="space-y-1 text-sm text-gray-500 border-t border-gray-100 pt-3 mt-3">
@@ -1577,6 +1676,11 @@ const AdminReceipts: React.FC = () => {
             ))}
           </div>
         )}
+
+        <StampModal
+          isOpen={showStampModal}
+          onClose={() => setShowStampModal(false)}
+        />
       </div>
     </div>
   );

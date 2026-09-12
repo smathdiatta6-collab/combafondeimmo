@@ -5,7 +5,7 @@ import { collection, addDoc, getDocs, deleteDoc, doc, updateDoc } from 'firebase
 import { 
   FileBarChart, Trash2, Plus, Minus, ArrowLeft, Download, UserPlus, X, Edit2, Search, Copy, Settings, 
   ChevronUp, ChevronDown, Receipt, FileText, RotateCcw, CheckCircle2, AlertCircle, AlertTriangle, 
-  Calendar, Building, DollarSign, TrendingUp, Filter, Users, User, ArrowRight 
+  Calendar, Building, DollarSign, TrendingUp, Filter, Users, User, ArrowRight, Stamp, Tag 
 } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { generateMonthlyReportPDF } from '../utils/pdfGenerator';
@@ -13,6 +13,7 @@ import { generateMonthlyReportWord } from '../utils/wordGenerator';
 import { numberToWordsFrench } from '../utils/numberToWords';
 import Logo from '../components/Logo';
 import Modal from '../components/Modal';
+import StampModal from '../components/StampModal';
 
 interface Column {
   id: string;
@@ -112,8 +113,12 @@ const AdminMonthlyReports: React.FC = () => {
     centerText: false,
     tableFontSize: 'medium',
     managerTitle: 'La Gérante',
-    bailleurLabel: 'Le BAILLEUR'
+    bailleurLabel: 'Le BAILLEUR',
+    includeStamp: true,
+    includePaidStamp: true
   });
+
+  const [showStampModal, setShowStampModal] = useState(false);
 
   useEffect(() => {
     if (user && isAdmin) {
@@ -684,7 +689,8 @@ const AdminMonthlyReports: React.FC = () => {
         hideArrete: false,
         hideFooter: false,
         managerTitle: 'La Gérante',
-        bailleurLabel: 'Le BAILLEUR'
+        bailleurLabel: 'Le BAILLEUR',
+        includeStamp: true
       });
       setIsAdding(false);
       setEditingId(null);
@@ -732,7 +738,9 @@ const AdminMonthlyReports: React.FC = () => {
       centerText: !!report.centerText,
       tableFontSize: report.tableFontSize || 'medium',
       managerTitle: report.managerTitle || 'La Gérante',
-      bailleurLabel: report.bailleurLabel || 'Le BAILLEUR'
+      bailleurLabel: report.bailleurLabel || 'Le BAILLEUR',
+      includeStamp: report.includeStamp !== false,
+      includePaidStamp: report.includePaidStamp !== false
     });
     setEditingId(report.id);
     setIsAdding(true);
@@ -768,7 +776,9 @@ const AdminMonthlyReports: React.FC = () => {
       centerText: !!report.centerText,
       tableFontSize: report.tableFontSize || 'medium',
       managerTitle: report.managerTitle || 'La Gérante',
-      bailleurLabel: report.bailleurLabel || 'Le BAILLEUR'
+      bailleurLabel: report.bailleurLabel || 'Le BAILLEUR',
+      includeStamp: report.includeStamp !== false,
+      includePaidStamp: report.includePaidStamp !== false
     });
     setEditingId(null);
     setIsAdding(true);
@@ -1227,49 +1237,61 @@ const AdminMonthlyReports: React.FC = () => {
             <Logo className="h-16" />
             <h1 className="text-4xl font-bold text-gray-900">Bilans Mensuels</h1>
           </div>
-          <button
-            onClick={() => {
-              if (isAdding && editingId) {
-                setEditingId(null);
-                setNewReport({
-                  chez: '',
-                  mois: `${months[new Date().getMonth()]} ${new Date().getFullYear()}`,
-                  columns: defaultColumns,
-                  items: [],
-                  totalPaye: 0,
-                  totalCommission: 0,
-                  totalRemettre: 0,
-                  commissionPercentage: 10,
-                  arreteSomme: '',
-                  date: new Date().toISOString().split('T')[0],
-                  villaNumber: '',
-                  customRows: [],
-                  hideTotalPaye: false,
-                  hideCommission: false,
-                  reportCurrency: ' FCFA',
-                  title: 'BILAN MENSUEL',
-                  isManualTotalRemettre: false,
-                  isManualCommission: false,
-                  commissionInWords: false,
-                  commissionWords: '',
-                  forceOnePage: false,
-                  hideTotalRemettre: false,
-                  hideSignatures: false,
-                  hideArrete: false,
-                  hideFooter: false,
-                  centerText: false,
-                  tableFontSize: 'medium',
-                  managerTitle: 'La Gérante',
-                  bailleurLabel: 'Le BAILLEUR'
-                });
-              }
-              setIsAdding(!isAdding);
-            }}
-            className="bg-blue-900 text-white px-6 py-3 rounded-2xl font-bold flex items-center gap-2 hover:bg-blue-800 transition-all shadow-lg"
-          >
-            <Plus size={20} />
-            {isAdding && editingId ? 'Annuler l\'édition' : 'Créer un bilan'}
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowStampModal(true)}
+              className="bg-white hover:bg-blue-50 text-blue-900 border border-blue-200 px-5 py-3 rounded-2xl font-bold flex items-center gap-2 transition-all shadow-sm"
+              title="Configurer ou prévisualiser le cachet officiel de la Gérance"
+            >
+              <Stamp size={18} className="text-blue-600" />
+              Cachet Officiel
+            </button>
+            <button
+              onClick={() => {
+                if (isAdding && editingId) {
+                  setEditingId(null);
+                  setNewReport({
+                    chez: '',
+                    mois: `${months[new Date().getMonth()]} ${new Date().getFullYear()}`,
+                    columns: defaultColumns,
+                    items: [],
+                    totalPaye: 0,
+                    totalCommission: 0,
+                    totalRemettre: 0,
+                    commissionPercentage: 10,
+                    arreteSomme: '',
+                    date: new Date().toISOString().split('T')[0],
+                    villaNumber: '',
+                    customRows: [],
+                    hideTotalPaye: false,
+                    hideCommission: false,
+                    reportCurrency: ' FCFA',
+                    title: 'BILAN MENSUEL',
+                    isManualTotalRemettre: false,
+                    isManualCommission: false,
+                    commissionInWords: false,
+                    commissionWords: '',
+                    forceOnePage: false,
+                    hideTotalRemettre: false,
+                    hideSignatures: false,
+                    hideArrete: false,
+                    hideFooter: false,
+                    centerText: false,
+                    tableFontSize: 'medium',
+                    managerTitle: 'La Gérante',
+                    bailleurLabel: 'Le BAILLEUR',
+                    includeStamp: true
+                  });
+                }
+                setIsAdding(!isAdding);
+              }}
+              className="bg-blue-900 text-white px-6 py-3 rounded-2xl font-bold flex items-center gap-2 hover:bg-blue-800 transition-all shadow-lg"
+            >
+              <Plus size={20} />
+              {isAdding && editingId ? 'Annuler l\'édition' : 'Créer un bilan'}
+            </button>
+          </div>
         </div>
 
         {/* Modern navigation Tab Switcher */}
@@ -1435,7 +1457,8 @@ const AdminMonthlyReports: React.FC = () => {
               hideArrete: false,
               hideFooter: false,
               managerTitle: 'La Gérante',
-              bailleurLabel: 'Le BAILLEUR'
+              bailleurLabel: 'Le BAILLEUR',
+              includeStamp: true
             });
             localStorage.removeItem('draft_monthly_report');
           }}
@@ -2053,6 +2076,39 @@ const AdminMonthlyReports: React.FC = () => {
                   />
                   <span className="text-sm font-medium text-orange-700 font-bold italic">Forcer une seule page</span>
                 </label>
+                <label className="flex items-center gap-2 cursor-pointer bg-blue-50 border border-blue-200 px-4 py-2 rounded-xl hover:bg-blue-100 transition-all">
+                  <input
+                    type="checkbox"
+                    checked={newReport.includeStamp !== false}
+                    onChange={(e) => setNewReport(prev => ({ ...prev, includeStamp: e.target.checked }))}
+                    className="w-5 h-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                  />
+                  <span className="text-sm font-bold text-blue-900 flex items-center gap-1.5">
+                    <Stamp size={16} className="text-blue-600" />
+                    Cachet COUMBA FONDE IMMO
+                  </span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer bg-red-50 border border-red-200 px-4 py-2 rounded-xl hover:bg-red-100 transition-all">
+                  <input
+                    type="checkbox"
+                    checked={newReport.includePaidStamp !== false}
+                    onChange={(e) => setNewReport(prev => ({ ...prev, includePaidStamp: e.target.checked }))}
+                    className="w-5 h-5 rounded border-gray-300 text-red-600 focus:ring-red-500 cursor-pointer"
+                  />
+                  <span className="text-sm font-bold text-red-900 flex items-center gap-1.5">
+                    <Tag size={16} className="text-red-600" />
+                    Cachet PAYÉ (sous Bailleur)
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowStampModal(true)}
+                  className="flex items-center gap-1.5 bg-white text-slate-800 border border-slate-300 text-xs font-bold px-3 py-2 rounded-xl hover:bg-slate-50 transition-all shadow-sm"
+                  title="Gérer ou prévisualiser les 2 cachets"
+                >
+                  <Stamp size={14} className="text-blue-600" />
+                  Gérer les 2 cachets
+                </button>
                 <label className="flex items-center gap-2 cursor-pointer bg-red-50 px-4 py-2 rounded-xl hover:bg-red-100 transition-all">
                   <input
                     type="checkbox"
@@ -2476,7 +2532,8 @@ const AdminMonthlyReports: React.FC = () => {
                       centerText: false,
                       tableFontSize: 'medium',
                       managerTitle: 'La Gérante',
-                      bailleurLabel: 'Le BAILLEUR'
+                      bailleurLabel: 'Le BAILLEUR',
+                      includeStamp: true
                     });
                   }
                 }} className="bg-gray-200 text-gray-700 px-8 py-4 rounded-2xl font-bold hover:bg-gray-300 transition-all">
@@ -2539,7 +2596,14 @@ const AdminMonthlyReports: React.FC = () => {
                     </div>
                   </div>
                   <h3 className="text-2xl font-bold text-gray-900 mb-2">Chez {report.chez}</h3>
-                  <p className="text-orange-600 font-bold text-sm mb-4">{report.mois}</p>
+                  <div className="flex items-center gap-2 mb-4">
+                    <p className="text-orange-600 font-bold text-sm">{report.mois}</p>
+                    {report.includeStamp !== false && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-800 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full" title="Cachet officiel apposé sur le PDF">
+                        <Stamp size={11} className="text-blue-600" /> Cachet
+                      </span>
+                    )}
+                  </div>
                   
                   {/* Payment Summary Badge */}
                   {(() => {
@@ -3221,6 +3285,11 @@ const AdminMonthlyReports: React.FC = () => {
             </div>
           </div>
         </Modal>
+
+        <StampModal
+          isOpen={showStampModal}
+          onClose={() => setShowStampModal(false)}
+        />
       </div>
     </div>
   );
