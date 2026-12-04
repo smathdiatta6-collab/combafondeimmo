@@ -562,6 +562,11 @@ export const generateMonthlyReportPDF = (report: any) => {
 
     const tableHead = [columns.map((col: any) => col.label)];
     
+    const totalPaye = report.totalPaye !== undefined ? report.totalPaye : (report.items || []).reduce((sum: number, item: any) => sum + (Number(item.paye) || 0), 0);
+    const colSpan = Math.max(1, columns.length - 2);
+    const isBlankOrZero = (v: any) => v === undefined || v === null || v === '' || Number(v) === 0;
+    const isBlankReportTotals = isBlankOrZero(totalPaye) && isBlankOrZero(report.totalCommission) && isBlankOrZero(report.totalRemettre);
+
     // Create a 2D array to track which cells are already covered by spans
     const covered = (report.items || []).map(() => columns.map(() => false));
     const tableBody: any[] = [];
@@ -574,7 +579,8 @@ export const generateMonthlyReportPDF = (report: any) => {
         const span = item[`_span_${col.id}`] || { rowSpan: 1, colSpan: 1 };
         const val = item[col.id];
         const suffix = col.suffix !== undefined ? col.suffix : (col.type === 'number' ? ' FCFA' : '');
-        const formatted = safeToLocaleString(val);
+        const hideCellZero = isBlankReportTotals && col.type === 'number' && isBlankOrZero(val);
+        const formatted = hideCellZero ? '' : safeToLocaleString(val);
         const content = formatted === '' ? '' : `${formatted}${suffix}`;
 
         // Mark covered cells
@@ -601,22 +607,21 @@ export const generateMonthlyReportPDF = (report: any) => {
         tableBody.push(row);
       }
     });
-
-    // Add totals as rows in the table
-    const totalPaye = report.totalPaye !== undefined ? report.totalPaye : (report.items || []).reduce((sum: number, item: any) => sum + (Number(item.paye) || 0), 0);
-    const colSpan = Math.max(1, columns.length - 2);
     
     if (!report.hideTotalPaye) {
+      const totalPayeContent = isBlankOrZero(totalPaye)
+        ? ''
+        : `${safeToLocaleString(totalPaye)}${reportCurrency}`;
       tableBody.push([
         { content: 'TOTAL', colSpan: colSpan, styles: { halign: 'right', fontStyle: 'bold' } },
-        { content: `${safeToLocaleString(totalPaye)}${reportCurrency}`, colSpan: columns.length - colSpan, styles: { fontStyle: 'bold' } }
+        { content: totalPayeContent, colSpan: columns.length - colSpan, styles: { fontStyle: 'bold' } }
       ]);
     }
 
     if (!report.hideCommission) {
       const commissionContent = report.commissionInWords 
         ? report.commissionWords || '' 
-        : `${safeToLocaleString(report.totalCommission)}${reportCurrency}`;
+        : (isBlankOrZero(report.totalCommission) ? '' : `${safeToLocaleString(report.totalCommission)}${reportCurrency}`);
         
       tableBody.push([
         { content: 'Commission', colSpan: colSpan, styles: { halign: 'right', fontStyle: 'bold' } },
@@ -629,18 +634,22 @@ export const generateMonthlyReportPDF = (report: any) => {
       report.customRows.forEach((row: any) => {
         if (row && row.label) {
           const suffix = row.suffix !== undefined ? row.suffix : ' FCFA';
+          const customContent = isBlankOrZero(row.value) ? '' : `${safeToLocaleString(row.value)}${suffix}`;
           tableBody.push([
             { content: row.label, colSpan: colSpan, styles: { halign: 'right', fontStyle: 'bold' } },
-            { content: `${safeToLocaleString(row.value)}${suffix}`, colSpan: columns.length - colSpan, styles: { fontStyle: 'bold' } }
+            { content: customContent, colSpan: columns.length - colSpan, styles: { fontStyle: 'bold' } }
           ]);
         }
       });
     }
 
     if (!report.hideTotalRemettre) {
+      const totalRemettreContent = isBlankOrZero(report.totalRemettre)
+        ? ''
+        : `${safeToLocaleString(report.totalRemettre)}${reportCurrency}`;
       tableBody.push([
         { content: 'Total à remettre', colSpan: colSpan, styles: { halign: 'right', fontStyle: 'bold' } },
-        { content: `${safeToLocaleString(report.totalRemettre)}${reportCurrency}`, colSpan: columns.length - colSpan, styles: { fontStyle: 'bold' } }
+        { content: totalRemettreContent, colSpan: columns.length - colSpan, styles: { fontStyle: 'bold' } }
       ]);
     }
 
@@ -697,14 +706,18 @@ export const generateMonthlyReportPDF = (report: any) => {
     if (!report.hideArrete) {
       doc.setFontSize(isOnePage ? 8 : 10);
       const label = "ARRETE A LA SOMME DE : ";
-      const value = report.arreteSomme || '...';
+      const rawArrete = (report.arreteSomme || '').trim();
+      const isAutoZeroArrete = isBlankOrZero(report.totalRemettre) && /^z[eé]ro\s+/i.test(rawArrete);
+      const value = (!rawArrete || isAutoZeroArrete)
+        ? '........................................................................'
+        : report.arreteSomme;
       
       doc.setFont('helvetica', 'bold');
       const labelWidth = doc.getTextWidth(label);
       doc.setFont('times', 'bold');
       const valueWidth = doc.getTextWidth(value);
       
-      const startX = (pageWidth - (labelWidth + valueWidth)) / 2;
+      const startX = Math.max(15, (pageWidth - (labelWidth + valueWidth)) / 2);
       
       doc.setFont('helvetica', 'bold');
       doc.text(label, startX, currentY);
@@ -714,9 +727,21 @@ export const generateMonthlyReportPDF = (report: any) => {
       currentY += (isOnePage ? 4 : 6) + (isOnePage ? 3 : 8);
     }
     
-    // 2. Fait à Rufisque (Date)
+    // 2. Fait à Rufisque (Date avec mois en lettres)
     doc.setFontSize(isOnePage ? 7.5 : 9.5);
-    const formattedReportDate = report.date ? new Date(report.date).toLocaleDateString('fr-FR') : '...';
+    const parseReportDate = (dateVal: any): Date | null => {
+      if (!dateVal) return null;
+      const str = String(dateVal).trim();
+      const d = /^\d{4}-\d{2}-\d{2}$/.test(str) ? new Date(`${str}T12:00:00`) : new Date(str);
+      return isNaN(d.getTime()) ? null : d;
+    };
+    const parsedReportDate = parseReportDate(report.date);
+    const formattedReportDate = parsedReportDate
+      ? parsedReportDate.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
+      : '...';
+    const formattedStampDate = parsedReportDate
+      ? parsedReportDate.toLocaleDateString('fr-FR')
+      : undefined;
     
     doc.setFont('times', 'normal');
     doc.text(formattedReportDate, pageWidth - 20, currentY, { align: 'right' });
@@ -747,7 +772,7 @@ export const generateMonthlyReportPDF = (report: any) => {
           ninea: 'NINEA : 005265071',
           phone: '+221 551 96 83',
           managerTitle: report.managerTitle || 'LA GÉRANTE',
-          date: formattedReportDate !== '...' ? formattedReportDate : undefined
+          date: formattedStampDate
         });
       }
 
@@ -767,7 +792,7 @@ export const generateMonthlyReportPDF = (report: any) => {
           rccm: 'RC : SN-DKR.2014-A-193003',
           ninea: 'NINEA : 005265071',
           phone: '+221 551 96 83',
-          date: formattedReportDate !== '...' ? formattedReportDate : undefined
+          date: formattedStampDate
         });
       }
     }

@@ -179,7 +179,7 @@ export const generateMonthlyReportWord = async (report: any) => {
                       columnSpan: Math.max(1, (report.columns || []).length - 1),
                       children: [new Paragraph({ 
                         children: [new TextRun({ 
-                          text: "TOTAL PAYE", 
+                          text: "TOTAL", 
                           bold: true,
                           size: report.tableFontSize === 'small' ? 16 : (report.tableFontSize === 'large' ? 24 : 20)
                         })], 
@@ -189,7 +189,7 @@ export const generateMonthlyReportWord = async (report: any) => {
                     new TableCell({
                       children: [new Paragraph({ 
                         children: [new TextRun({ 
-                          text: `${report.totalPaye}${reportCurrency}`, 
+                          text: (!report.totalPaye || Number(report.totalPaye) === 0) ? '' : `${report.totalPaye}${reportCurrency}`, 
                           bold: true
                         })], 
                         alignment: AlignmentType.CENTER 
@@ -211,7 +211,7 @@ export const generateMonthlyReportWord = async (report: any) => {
                     new TableCell({
                       children: [new Paragraph({ 
                         children: [new TextRun({ 
-                          text: `${row.value}${row.suffix || reportCurrency}`, 
+                          text: (!row.value || Number(row.value) === 0) ? '' : `${row.value}${row.suffix || reportCurrency}`, 
                           bold: true
                         })], 
                         alignment: AlignmentType.CENTER 
@@ -233,7 +233,7 @@ export const generateMonthlyReportWord = async (report: any) => {
                     new TableCell({
                       children: [new Paragraph({ 
                         children: [new TextRun({ 
-                          text: report.commissionInWords ? (report.commissionWords || '') : `${report.totalCommission}${reportCurrency}`, 
+                          text: report.commissionInWords ? (report.commissionWords || '') : ((!report.totalCommission || Number(report.totalCommission) === 0) ? '' : `${report.totalCommission}${reportCurrency}`), 
                           bold: true
                         })], 
                         alignment: AlignmentType.CENTER 
@@ -255,7 +255,7 @@ export const generateMonthlyReportWord = async (report: any) => {
                     new TableCell({
                       children: [new Paragraph({ 
                         children: [new TextRun({ 
-                          text: `${report.totalRemettre}${reportCurrency}`, 
+                          text: (!report.totalRemettre || Number(report.totalRemettre) === 0) ? '' : `${report.totalRemettre}${reportCurrency}`, 
                           bold: true
                         })], 
                         alignment: AlignmentType.CENTER 
@@ -279,7 +279,9 @@ export const generateMonthlyReportWord = async (report: any) => {
                   size: 22,
                 }),
                 new TextRun({
-                  text: report.arreteSomme || '...',
+                  text: (!report.arreteSomme || ((!report.totalRemettre || Number(report.totalRemettre) === 0) && /^z[eé]ro\s+/i.test(String(report.arreteSomme).trim())))
+                    ? '........................................................................'
+                    : report.arreteSomme,
                   bold: true,
                   size: 22,
                   font: "Times New Roman",
@@ -298,7 +300,12 @@ export const generateMonthlyReportWord = async (report: any) => {
                 size: 20,
               }),
               new TextRun({
-                text: report.date ? new Date(report.date).toLocaleDateString('fr-FR') : '...',
+                text: (() => {
+                  if (!report.date) return '...';
+                  const str = String(report.date).trim();
+                  const d = /^\d{4}-\d{2}-\d{2}$/.test(str) ? new Date(`${str}T12:00:00`) : new Date(str);
+                  return isNaN(d.getTime()) ? str : d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+                })(),
                 size: 20,
                 font: "Times New Roman",
                 color: "000000",

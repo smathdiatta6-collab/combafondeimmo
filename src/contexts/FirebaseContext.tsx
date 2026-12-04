@@ -34,71 +34,76 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setUser(currentUser);
-      if (currentUser) {
-        setAuthError(null);
-        const userDocRef = doc(db, 'users', currentUser.uid);
-        let userDoc = await getDoc(userDocRef);
-        
-        // If the document doesn't exist yet but user is authenticated, check if we can restore/create it
-        if (!userDoc.exists()) {
-          const cleanedEmail = (currentUser.email || '').trim().toLowerCase();
-          const savedStr = localStorage.getItem('simulated_admin_user');
-          const saved = savedStr ? JSON.parse(savedStr) : null;
-          const emailToUse = cleanedEmail || (saved ? saved.email : '');
+      try {
+        setUser(currentUser);
+        if (currentUser) {
+          setAuthError(null);
+          const userDocRef = doc(db, 'users', currentUser.uid);
+          let userDoc = await getDoc(userDocRef);
           
-          if (emailToUse) {
-            const isEmailAdmin = emailToUse === "smathdiatta6@gmail.com" || emailToUse === "elhadjisillyndiaye@icloud.com";
-            const newProfile = {
-              email: emailToUse,
-              role: isEmailAdmin ? 'admin' : 'user',
-              displayName: currentUser.displayName || (saved ? saved.displayName : ''),
-              createdAt: new Date().toISOString()
-            };
-            await setDoc(userDocRef, newProfile);
-            userDoc = await getDoc(userDocRef);
+          // If the document doesn't exist yet but user is authenticated, check if we can restore/create it
+          if (!userDoc.exists()) {
+            const cleanedEmail = (currentUser.email || '').trim().toLowerCase();
+            const savedStr = localStorage.getItem('simulated_admin_user');
+            const saved = savedStr ? JSON.parse(savedStr) : null;
+            const emailToUse = cleanedEmail || (saved ? saved.email : '');
+            
+            if (emailToUse) {
+              const isEmailAdmin = emailToUse === "smathdiatta6@gmail.com" || emailToUse === "elhadjisillyndiaye@icloud.com";
+              const newProfile = {
+                email: emailToUse,
+                role: isEmailAdmin ? 'admin' : 'user',
+                displayName: currentUser.displayName || (saved ? saved.displayName : ''),
+                createdAt: new Date().toISOString()
+              };
+              await setDoc(userDocRef, newProfile);
+              userDoc = await getDoc(userDocRef);
+            }
           }
-        }
 
-        if (userDoc.exists()) {
-          const profileData = userDoc.data();
-          const cleanedEmail = (profileData.email || '').trim().toLowerCase();
-          const isEmailAdmin = cleanedEmail === "smathdiatta6@gmail.com" || cleanedEmail === "elhadjisillyndiaye@icloud.com";
-          
-          if (isEmailAdmin && profileData.role !== 'admin') {
-            const updatedProfile = { ...profileData, role: 'admin' };
-            await setDoc(userDocRef, updatedProfile, { merge: true });
-            setUserProfile(updatedProfile);
-          } else {
-            setUserProfile(profileData);
-          }
-        }
-      } else {
-        // If there's no Firebase user, but we have a simulated user, try to sign them in anonymously!
-        const savedStr = localStorage.getItem('simulated_admin_user');
-        if (savedStr) {
-          try {
-            const saved = JSON.parse(savedStr);
-            console.log("Restoring admin session via anonymous login...", saved.email);
-            const userCredential = await signInAnonymously(auth);
-            const userDocRef = doc(db, 'users', userCredential.user.uid);
-            const profileData = {
-              email: saved.email,
-              role: 'admin',
-              displayName: saved.displayName,
-              createdAt: saved.createdAt || new Date().toISOString()
-            };
-            await setDoc(userDocRef, profileData);
-            setUserProfile(profileData);
-          } catch (err) {
-            console.error("Failed to restore anonymous admin session", err);
-            setUserProfile(null);
+          if (userDoc.exists()) {
+            const profileData = userDoc.data();
+            const cleanedEmail = (profileData.email || '').trim().toLowerCase();
+            const isEmailAdmin = cleanedEmail === "smathdiatta6@gmail.com" || cleanedEmail === "elhadjisillyndiaye@icloud.com";
+            
+            if (isEmailAdmin && profileData.role !== 'admin') {
+              const updatedProfile = { ...profileData, role: 'admin' };
+              await setDoc(userDocRef, updatedProfile, { merge: true });
+              setUserProfile(updatedProfile);
+            } else {
+              setUserProfile(profileData);
+            }
           }
         } else {
-          setUserProfile(null);
+          // If there's no Firebase user, but we have a simulated user, try to sign them in anonymously!
+          const savedStr = localStorage.getItem('simulated_admin_user');
+          if (savedStr) {
+            try {
+              const saved = JSON.parse(savedStr);
+              console.log("Restoring admin session via anonymous login...", saved.email);
+              const userCredential = await signInAnonymously(auth);
+              const userDocRef = doc(db, 'users', userCredential.user.uid);
+              const profileData = {
+                email: saved.email,
+                role: 'admin',
+                displayName: saved.displayName,
+                createdAt: saved.createdAt || new Date().toISOString()
+              };
+              await setDoc(userDocRef, profileData);
+              setUserProfile(profileData);
+            } catch (err) {
+              console.error("Failed to restore anonymous admin session", err);
+              setUserProfile(null);
+            }
+          } else {
+            setUserProfile(null);
+          }
         }
+      } catch (err) {
+        console.error("Error syncing user profile with Firestore:", err);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     });
 
     return () => unsubscribe();

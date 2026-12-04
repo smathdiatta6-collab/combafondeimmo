@@ -156,10 +156,13 @@ const AdminMonthlyReports: React.FC = () => {
 
   useEffect(() => {
     const total = newReport.totalRemettre || 0;
-    const words = numberToWordsFrench(total);
-    const formatted = total.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-    const currency = newReport.reportCurrency?.trim() || 'FCFA';
-    const newArrete = `${words} ${currency} (${formatted})`;
+    let newArrete = '';
+    if (total !== 0) {
+      const words = numberToWordsFrench(total);
+      const formatted = total.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      const currency = newReport.reportCurrency?.trim() || 'FCFA';
+      newArrete = `${words} ${currency} (${formatted})`;
+    }
     
     if (newReport.arreteSomme !== newArrete) {
       setNewReport(prev => ({
@@ -181,13 +184,17 @@ const AdminMonthlyReports: React.FC = () => {
       
       // Also update arreteSomme immediately to be consistent
       const total = updated.totalRemettre || 0;
-      const words = numberToWordsFrench(total);
-      const formatted = total.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-      const currency = updated.reportCurrency?.trim() || 'FCFA';
+      let newArrete = '';
+      if (total !== 0) {
+        const words = numberToWordsFrench(total);
+        const formatted = total.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        const currency = updated.reportCurrency?.trim() || 'FCFA';
+        newArrete = `${words} ${currency} (${formatted})`;
+      }
       
       return {
         ...updated,
-        arreteSomme: `${words} ${currency} (${formatted})`
+        arreteSomme: newArrete
       };
     });
   };
@@ -474,7 +481,7 @@ const AdminMonthlyReports: React.FC = () => {
       if (idx === 0) {
         initialItem[col.id] = firstVal;
       } else {
-        initialItem[col.id] = col.type === 'number' ? 0 : '';
+        initialItem[col.id] = '';
       }
     });
     setNewReport(prev => updateReportTotals({
@@ -1873,7 +1880,7 @@ const AdminMonthlyReports: React.FC = () => {
                                         newReport.tableFontSize === 'small' ? 'text-xs px-2 py-1' : 
                                         newReport.tableFontSize === 'large' ? 'text-base py-3' : 'text-sm'
                                       } ${col.formula && item[`_manual_${col.id}`] ? 'pr-8' : ''}`}
-                                      value={item[col.id] ?? (col.type === 'number' ? 0 : '')}
+                                      value={item[col.id] ?? ''}
                                       readOnly={isMergeMode}
                                       placeholder={col.formula ? `[Auto]` : ''}
                                       title={col.formula ? (item[`_manual_${col.id}`] ? "Saisie manuelle pour remplacer la formule. Effacez ou cliquez sur réinitialiser pour revenir au calcul automatique." : `Calcul automatique: ${col.formula}. Modifiez pour forcer manuellement.`) : ""}
@@ -2235,7 +2242,8 @@ const AdminMonthlyReports: React.FC = () => {
                     <input
                       type="number"
                       className="w-full px-5 py-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all font-bold text-gray-900"
-                      value={newReport.totalPaye || 0}
+                      placeholder="0 (case vide sur PDF)"
+                      value={!newReport.totalPaye ? '' : newReport.totalPaye}
                       onChange={(e) => {
                         const val = getSafeNum(e.target.value);
                         const commission = Math.round(val * (newReport.commissionPercentage / 100));
@@ -2272,7 +2280,8 @@ const AdminMonthlyReports: React.FC = () => {
                               <input
                                 type="number"
                                 className="w-32 px-3 py-1 bg-blue-50 border-none rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-all font-bold text-blue-700 text-sm"
-                                value={newReport.totalCommission || 0}
+                                placeholder="0"
+                                value={!newReport.totalCommission ? '' : newReport.totalCommission}
                                 onChange={(e) => {
                                   const val = getSafeNum(e.target.value);
                                   const totalPaye = newReport.totalPaye || 0;
@@ -2296,7 +2305,8 @@ const AdminMonthlyReports: React.FC = () => {
                             ? 'bg-blue-50 focus:ring-blue-500 ring-2 ring-blue-100' 
                             : 'bg-gray-50 focus:ring-blue-500'
                           }`}
-                          value={newReport.totalCommission || 0}
+                          placeholder="0 (case vide sur PDF)"
+                          value={!newReport.totalCommission ? '' : newReport.totalCommission}
                           onChange={(e) => {
                             const val = getSafeNum(e.target.value);
                             const totalPaye = newReport.totalPaye || 0;
@@ -2329,7 +2339,8 @@ const AdminMonthlyReports: React.FC = () => {
                         ? 'bg-green-50 text-green-700 focus:ring-green-500 ring-2 ring-green-200' 
                         : 'bg-gray-50 text-green-700 focus:ring-green-500'
                       }`}
-                      value={newReport.totalRemettre || 0}
+                      placeholder="0 (case vide sur PDF)"
+                      value={!newReport.totalRemettre ? '' : newReport.totalRemettre}
                       onChange={(e) => setNewReport({ ...newReport, totalRemettre: getSafeNum(e.target.value) })}
                     />
                     {newReport.isManualTotalRemettre && (
