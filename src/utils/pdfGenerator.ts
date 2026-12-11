@@ -219,9 +219,18 @@ export const generateReceiptPDF = (receipt: any, contract?: any, paymentMethod?:
     
     currentY += lineSpacing;
     
+    const parseReceiptDate = (dateVal: any): Date | null => {
+      if (!dateVal) return null;
+      const str = String(dateVal).trim();
+      const d = /^\d{4}-\d{2}-\d{2}$/.test(str) ? new Date(`${str}T12:00:00`) : new Date(str);
+      return isNaN(d.getTime()) ? null : d;
+    };
+
     // Period
-    const pStart = receipt.periodStart ? new Date(receipt.periodStart).toLocaleDateString('fr-FR') : '.......';
-    const pEnd = receipt.periodEnd ? new Date(receipt.periodEnd).toLocaleDateString('fr-FR') : '.......';
+    const parsedStart = parseReceiptDate(receipt.periodStart);
+    const parsedEnd = parseReceiptDate(receipt.periodEnd);
+    const pStart = parsedStart ? parsedStart.toLocaleDateString('fr-FR') : '.......';
+    const pEnd = parsedEnd ? parsedEnd.toLocaleDateString('fr-FR') : '.......';
     doc.setFont('times', isPeriodDatesBold ? 'bold' : 'normal');
     doc.text(`le dit commençant le ${pStart}`, mainX, currentY);
     currentY += 7;
@@ -234,7 +243,9 @@ export const generateReceiptPDF = (receipt: any, contract?: any, paymentMethod?:
     doc.text('DONT QUITTANCE', pageWidth / 2, currentY, { align: 'center' });
     
     // Cachet PAYÉ stamped near DONT QUITTANCE / Date
-    const formattedDate = receipt.date ? new Date(receipt.date).toLocaleDateString('fr-FR') : '...... / ...... / 20......';
+    const parsedReceiptDate = (!receipt.leaveDateDotted && receipt.date) ? parseReceiptDate(receipt.date) : null;
+    const formattedDate = parsedReceiptDate ? parsedReceiptDate.toLocaleDateString('fr-FR') : '...... / ...... / 20......';
+    const hasExplicitDate = !!parsedReceiptDate;
     if (receipt.includePaidStamp !== false) {
       const paidStampX = pageWidth - margin - 48;
       const paidStampY = currentY - 14;
@@ -243,7 +254,7 @@ export const generateReceiptPDF = (receipt: any, contract?: any, paymentMethod?:
         rccm: 'RC : SN-DKR.2014-A-193003',
         ninea: 'NINEA : 005265071',
         phone: '+221 551 96 83',
-        date: formattedDate !== '...... / ...... / 20......' ? formattedDate : undefined
+        date: hasExplicitDate ? formattedDate : ''
       });
     }
 
@@ -283,7 +294,7 @@ export const generateReceiptPDF = (receipt: any, contract?: any, paymentMethod?:
         ninea: 'NINEA : 005265071',
         phone: '+221 551 96 83',
         managerTitle: receipt.managerTitle || 'LA GÉRANTE',
-        date: formattedDate !== '...... / ...... / 20......' ? formattedDate : undefined
+        date: hasExplicitDate ? formattedDate : undefined
       });
       doc.setTextColor(0);
     }

@@ -318,9 +318,9 @@ export const generatePaidStampDataUrl = (options?: PaidStampOptions): string => 
   ctx.stroke();
 
   // 6. Bottom Line: Date and Phone
-  const dateStr = options?.date || new Date().toLocaleDateString('fr-FR');
+  const dateStr = options?.date !== undefined ? options.date : new Date().toLocaleDateString('fr-FR');
   const phoneText = options?.phone || '+221 551 96 83';
-  const subText = options?.subText || `ACQUITTÉ LE : ${dateStr}   •   TÉL : ${phoneText}`;
+  const subText = options?.subText || (dateStr ? `ACQUITTÉ LE : ${dateStr}   •   TÉL : ${phoneText}` : `TÉL : ${phoneText}`);
   ctx.font = 'bold 18px "Helvetica Neue", Helvetica, Arial, sans-serif';
   ctx.fillText(subText.toUpperCase(), cx, padY + rectH - 24);
 

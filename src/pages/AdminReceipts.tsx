@@ -139,7 +139,8 @@ const AdminReceipts: React.FC = () => {
     boldPeriodDates: false,
     boldFaitA: false,
     includeStamp: true,
-    includePaidStamp: true
+    includePaidStamp: true,
+    leaveDateDotted: false
   });
   const [showStampModal, setShowStampModal] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
@@ -153,6 +154,7 @@ const AdminReceipts: React.FC = () => {
   const [reportToProcess, setReportToProcess] = useState<any>(null);
   const [selectedReportItems, setSelectedReportItems] = useState<number[]>([]);
   const [bulkRequestedBy, setBulkRequestedBy] = useState('');
+  const [bulkLeaveDateDotted, setBulkLeaveDateDotted] = useState(false);
 
   useEffect(() => {
     if (user && isAdmin) {
@@ -235,7 +237,8 @@ const AdminReceipts: React.FC = () => {
           bailleurName: reportToProcess.chez || '',
           amount: amount,
           amountInWords: numberToWordsFrench(amount),
-          date: reportToProcess.date || new Date().toISOString().split('T')[0],
+          date: bulkLeaveDateDotted ? '' : (reportToProcess.date || new Date().toISOString().split('T')[0]),
+          leaveDateDotted: bulkLeaveDateDotted,
           periodStart: start,
           periodEnd: end,
           contractId: contract?.id || '',
@@ -280,6 +283,7 @@ const AdminReceipts: React.FC = () => {
       setReportToProcess(null);
       setSelectedReportItems([]);
       setBulkRequestedBy('');
+      setBulkLeaveDateDotted(false);
       fetchReceipts();
     } catch (error) {
       console.error('Error generating bulk receipts:', error);
@@ -396,7 +400,8 @@ const AdminReceipts: React.FC = () => {
         boldPeriodDates: false,
         boldFaitA: false,
         includeStamp: true,
-        includePaidStamp: true
+        includePaidStamp: true,
+        leaveDateDotted: false
       });
       setIsAdding(false);
       setEditingId(null);
@@ -439,7 +444,8 @@ const AdminReceipts: React.FC = () => {
       boldPeriodDates: receipt.boldPeriodDates !== undefined ? receipt.boldPeriodDates : false,
       boldFaitA: receipt.boldFaitA !== undefined ? receipt.boldFaitA : false,
       includeStamp: receipt.includeStamp !== false,
-      includePaidStamp: receipt.includePaidStamp !== false
+      includePaidStamp: receipt.includePaidStamp !== false,
+      leaveDateDotted: receipt.leaveDateDotted !== undefined ? !!receipt.leaveDateDotted : !receipt.date
     });
     setEditingId(receipt.id);
     setIsAdding(true);
@@ -478,7 +484,8 @@ const AdminReceipts: React.FC = () => {
       boldPeriodDates: receipt.boldPeriodDates !== undefined ? receipt.boldPeriodDates : false,
       boldFaitA: receipt.boldFaitA !== undefined ? receipt.boldFaitA : false,
       includeStamp: receipt.includeStamp !== false,
-      includePaidStamp: receipt.includePaidStamp !== false
+      includePaidStamp: receipt.includePaidStamp !== false,
+      leaveDateDotted: !!receipt.leaveDateDotted || !receipt.date
     });
     setEditingId(null);
     setIsAdding(true);
@@ -724,11 +731,12 @@ const AdminReceipts: React.FC = () => {
                   setEditingId(null);
                   setNewReceipt({ 
                     clientName: '', 
+                    bailleurName: '',
                     amount: 0, 
                     amountInWords: '',
-                    date: '', 
-                    periodStart: '',
-                    periodEnd: '',
+                    date: new Date().toISOString().split('T')[0], 
+                    periodStart: prevDates.start,
+                    periodEnd: prevDates.end,
                     contractId: '', 
                     paymentMethodId: 'Especes', 
                     reference: '',
@@ -748,7 +756,10 @@ const AdminReceipts: React.FC = () => {
                     boldPeriodLabel: true,
                     boldPropertyAddress: true,
                     boldPeriodDates: false,
-                    boldFaitA: false
+                    boldFaitA: false,
+                    includeStamp: true,
+                    includePaidStamp: true,
+                    leaveDateDotted: false
                   });
                 }
                 setIsAdding(!isAdding);
@@ -797,18 +808,31 @@ const AdminReceipts: React.FC = () => {
                 <label htmlFor="select-all" className="font-bold text-gray-700 cursor-pointer">Tout sélectionner</label>
               </div>
 
-              <div className="bg-amber-50 p-6 rounded-2xl border border-amber-100 mb-6">
-                <label className="block text-sm font-bold text-amber-900 mb-2">Demandé par (Pour ce lot)</label>
-                <select
-                  className="w-full px-5 py-4 bg-white border-none rounded-2xl focus:ring-2 focus:ring-amber-500 outline-none transition-all appearance-none font-bold text-amber-900"
-                  value={bulkRequestedBy}
-                  onChange={(e) => setBulkRequestedBy(e.target.value)}
-                >
-                  <option value="">-- Sélectionner le demandeur --</option>
-                  <option value="OMAR">OMAR</option>
-                  <option value="MBODJ">MBODJ</option>
-                  <option value="AMY">AMY</option>
-                </select>
+              <div className="bg-amber-50 p-6 rounded-2xl border border-amber-100 mb-6 space-y-4">
+                <div>
+                  <label className="block text-sm font-bold text-amber-900 mb-2">Demandé par (Pour ce lot)</label>
+                  <select
+                    className="w-full px-5 py-4 bg-white border-none rounded-2xl focus:ring-2 focus:ring-amber-500 outline-none transition-all appearance-none font-bold text-amber-900"
+                    value={bulkRequestedBy}
+                    onChange={(e) => setBulkRequestedBy(e.target.value)}
+                  >
+                    <option value="">-- Sélectionner le demandeur --</option>
+                    <option value="OMAR">OMAR</option>
+                    <option value="MBODJ">MBODJ</option>
+                    <option value="AMY">AMY</option>
+                  </select>
+                </div>
+                <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    className="w-5 h-5 rounded border-amber-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                    checked={bulkLeaveDateDotted}
+                    onChange={(e) => setBulkLeaveDateDotted(e.target.checked)}
+                  />
+                  <span className="text-sm font-bold text-amber-950">
+                    Laisser la date du jour en pointillés (...... / ...... / 20......)
+                  </span>
+                </label>
               </div>
 
               {reportToProcess.items.map((item: any, index: number) => (
@@ -990,7 +1014,10 @@ const AdminReceipts: React.FC = () => {
               boldPeriodLabel: true,
               boldPropertyAddress: true,
               boldPeriodDates: false,
-              boldFaitA: false
+              boldFaitA: false,
+              includeStamp: true,
+              includePaidStamp: true,
+              leaveDateDotted: false
             });
           }}
           title={editingId ? 'Modifier la Quittance' : 'Nouvelle Quittance'}
@@ -1188,14 +1215,34 @@ const AdminReceipts: React.FC = () => {
               />
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-bold text-gray-700 ml-1">Date du Paiement</label>
+              <label className="text-sm font-bold text-gray-700 ml-1">Date du Paiement (Date du jour)</label>
               <input
                 type="date"
-                required
-                className="w-full px-5 py-4 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
-                value={newReceipt.date}
-                onChange={(e) => setNewReceipt({ ...newReceipt, date: e.target.value })}
+                disabled={!!newReceipt.leaveDateDotted}
+                className={`w-full px-5 py-4 border-none rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all ${
+                  newReceipt.leaveDateDotted ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-gray-50'
+                }`}
+                value={newReceipt.leaveDateDotted ? '' : (newReceipt.date || '')}
+                onChange={(e) => setNewReceipt({ ...newReceipt, date: e.target.value, leaveDateDotted: e.target.value === '' })}
               />
+              <label className="flex items-center gap-2.5 cursor-pointer select-none pt-1 ml-1">
+                <input
+                  type="checkbox"
+                  className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                  checked={!!newReceipt.leaveDateDotted || !newReceipt.date}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setNewReceipt(prev => ({
+                      ...prev,
+                      leaveDateDotted: checked,
+                      date: checked ? '' : (prev.date || new Date().toISOString().split('T')[0])
+                    }));
+                  }}
+                />
+                <span className="text-xs font-bold text-blue-900">
+                  Laisser la date du jour en pointillés (...... / ...... / 20......)
+                </span>
+              </label>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-bold text-gray-700 ml-1">Statut de la Quittance</label>
@@ -1416,7 +1463,8 @@ const AdminReceipts: React.FC = () => {
                   boldPeriodDates: false,
                   boldFaitA: false,
                   includeStamp: true,
-                  includePaidStamp: true
+                  includePaidStamp: true,
+                  leaveDateDotted: false
                 });
               }} className="px-8 py-4 bg-gray-100 text-gray-600 rounded-2xl font-bold hover:bg-gray-200 transition-all">
                 Annuler
@@ -1534,7 +1582,7 @@ const AdminReceipts: React.FC = () => {
 
                         <div className="space-y-2 text-sm text-gray-500 mt-4">
                           <p className="font-bold text-blue-600">{receipt.periodLabel}</p>
-                          <p>Date: {receipt.date}</p>
+                          <p>Date: {(receipt.leaveDateDotted || !receipt.date) ? '...... / ...... / 20......' : receipt.date}</p>
                         </div>
                       </div>
                       <div className="mt-6 pt-6 border-t border-gray-50 flex flex-col gap-3">
@@ -1652,7 +1700,7 @@ const AdminReceipts: React.FC = () => {
 
                   <div className="space-y-2 text-sm text-gray-500 mt-4">
                     <p className="font-bold text-blue-600">{receipt.periodLabel}</p>
-                    <p>Date: {receipt.date}</p>
+                    <p>Date: {(receipt.leaveDateDotted || !receipt.date) ? '...... / ...... / 20......' : receipt.date}</p>
                   </div>
                 </div>
                 <div className="mt-6 pt-6 border-t border-gray-50 flex flex-col gap-3">
