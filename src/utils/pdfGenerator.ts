@@ -1220,90 +1220,82 @@ export const generateFurnishedStayPDF = (stay: any) => {
 
     currentY += 6.5;
 
-    const stayBoxHeight = 30;
+    const stayBoxHeight = stay.propertyName ? 34 : 30;
     doc.setFillColor(250, 250, 250);
     doc.rect(margin, currentY, pageWidth - (margin * 2), stayBoxHeight, 'F');
     doc.setDrawColor(226, 232, 240);
     doc.rect(margin, currentY, pageWidth - (margin * 2), stayBoxHeight, 'D');
 
-    // Durée options
+    // Durée (saisie libre)
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     doc.setTextColor(15, 23, 42);
-    doc.text('DURÉE DU SÉJOUR :', margin + 5, currentY + 6);
+    doc.text('DURÉE DU SÉJOUR :', margin + 5, currentY + 7);
 
-    const durations = ['3 JOURS', '1 SEMAINE', '2 SEMAINES', '1 MOIS', 'AUTRE'];
-    let durX = margin + 38;
-    durations.forEach((dur) => {
-      const isSelected = stay.stayDuration === dur || (dur === 'AUTRE' && !['3 JOURS', '1 SEMAINE', '2 SEMAINES', '1 MOIS'].includes(stay.stayDuration));
-      
-      doc.setDrawColor(0, 33, 94);
-      doc.setFillColor(isSelected ? 0 : 255, isSelected ? 33 : 255, isSelected ? 94 : 255);
-      doc.rect(durX, currentY + 2.5, 3.5, 3.5, isSelected ? 'FD' : 'D');
-      
-      if (isSelected) {
-        doc.setTextColor(255, 255, 255);
-        doc.setFontSize(7);
-        doc.text('X', durX + 0.8, currentY + 5.2);
-      }
+    const rawDuration = (stay.stayDuration || '').trim();
+    const rawCustomDuration = (stay.customDuration || '').trim();
+    const durationText = (rawDuration === 'AUTRE' && rawCustomDuration)
+      ? rawCustomDuration
+      : (rawDuration && rawCustomDuration && !rawDuration.toLowerCase().includes(rawCustomDuration.toLowerCase())
+        ? `${rawDuration} (${rawCustomDuration})`
+        : (rawDuration || rawCustomDuration));
 
-      doc.setFont('helvetica', isSelected ? 'bold' : 'normal');
-      doc.setFontSize(8);
-      doc.setTextColor(15, 23, 42);
-      doc.text(dur, durX + 4.8, currentY + 5.3);
-
-      durX += dur === 'AUTRE' ? 18 : (dur === '2 SEMAINES' ? 28 : 24);
-    });
-
-    if (stay.customDuration) {
-      doc.setFont('helvetica', 'italic');
-      doc.setFontSize(8);
-      doc.setTextColor(71, 85, 105);
-      doc.text(`Précision : ${stay.customDuration}`, margin + 38, currentY + 11.5);
-    }
+    doc.setFont('helvetica', durationText ? 'bold' : 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(15, 23, 42);
+    doc.text(durationText || '............................................................', margin + 40, currentY + 7);
 
     // Housing Type
+    const housingY = currentY + 16;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     doc.setTextColor(15, 23, 42);
-    doc.text('TYPE DE LOGEMENT :', margin + 5, currentY + 18);
+    doc.text('TYPE DE LOGEMENT :', margin + 5, housingY);
 
-    const housingTypes = ['APPARTEMENT', 'STUDIO'];
-    let houseX = margin + 40;
+    const normalizedHousing = (stay.housingType || '').trim().toUpperCase();
+    const housingTypes = ['APPARTEMENT', 'STUDIO', 'STUDIO MEUBLÉ'];
+    let houseX = margin + 42;
     housingTypes.forEach((ht) => {
-      const isSelected = (stay.housingType || '').toUpperCase().includes(ht);
+      const isSelected = ht === 'STUDIO'
+        ? normalizedHousing === 'STUDIO'
+        : ht === 'STUDIO MEUBLÉ'
+          ? normalizedHousing === 'STUDIO MEUBLÉ' || normalizedHousing === 'STUDIO MEUBLE'
+          : normalizedHousing.includes('APPARTEMENT');
+
       doc.setDrawColor(0, 33, 94);
       doc.setFillColor(isSelected ? 0 : 255, isSelected ? 33 : 255, isSelected ? 94 : 255);
-      doc.rect(houseX, currentY + 14.5, 3.5, 3.5, isSelected ? 'FD' : 'D');
+      doc.rect(houseX, housingY - 3.2, 3.5, 3.5, isSelected ? 'FD' : 'D');
 
       if (isSelected) {
         doc.setTextColor(255, 255, 255);
         doc.setFontSize(7);
-        doc.text('X', houseX + 0.8, currentY + 17.2);
+        doc.text('X', houseX + 0.8, housingY - 0.5);
       }
 
       doc.setFont('helvetica', isSelected ? 'bold' : 'normal');
       doc.setFontSize(8);
       doc.setTextColor(15, 23, 42);
-      doc.text(ht, houseX + 4.8, currentY + 17.3);
+      doc.text(ht, houseX + 4.8, housingY - 0.4);
 
-      houseX += 32;
+      houseX += ht === 'APPARTEMENT' ? 32 : (ht === 'STUDIO' ? 22 : 34);
     });
 
     if (stay.propertyName) {
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8.5);
-      doc.text(`[${stay.propertyName}]`, houseX + 10, currentY + 17.3);
+      doc.setTextColor(51, 65, 85);
+      doc.text(`Logement : ${stay.propertyName}`, margin + 42, currentY + 21.5);
     }
 
     // Amount
+    const amountY = stay.propertyName ? currentY + 29 : currentY + 25;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);
     doc.setTextColor(0, 33, 94);
-    doc.text('MONTANT DU PAIEMENT :', margin + 5, currentY + 25);
+    doc.text('MONTANT DU PAIEMENT :', margin + 5, amountY);
     doc.setFontSize(11);
     doc.setTextColor(22, 101, 52); // Bold green
-    doc.text(`${safeToLocaleString(stay.amount)} FCFA`, margin + 55, currentY + 25);
+    doc.text(`${safeToLocaleString(stay.amount)} FCFA`, margin + 55, amountY);
 
     currentY += stayBoxHeight + 5;
 

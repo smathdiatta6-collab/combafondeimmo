@@ -28,7 +28,7 @@ export interface FurnishedStay {
   clientIdentity: string;
   stayDuration: '3 JOURS' | '1 SEMAINE' | '2 SEMAINES' | '1 MOIS' | 'AUTRE' | string;
   customDuration?: string;
-  housingType: 'APPARTEMENTS' | 'STUDIO' | 'APPARTEMENT MEUBLÉ' | string;
+  housingType: 'APPARTEMENT' | 'STUDIO' | 'STUDIO MEUBLÉ' | 'APPARTEMENT MEUBLÉ DE LUXE' | string;
   propertyName?: string;
   amount: number;
   date: string;

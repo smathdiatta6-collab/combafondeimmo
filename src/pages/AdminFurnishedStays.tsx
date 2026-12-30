@@ -14,7 +14,7 @@ const initialFormState: FurnishedStay = {
   clientName: '',
   clientPhone: '',
   clientIdentity: '',
-  stayDuration: '3 JOURS',
+  stayDuration: '',
   customDuration: '',
   housingType: 'APPARTEMENT',
   propertyName: '',
@@ -86,7 +86,15 @@ const AdminFurnishedStays: React.FC = () => {
 
   const handleOpenEdit = (stay: FurnishedStay) => {
     setEditingId(stay.id || null);
-    setFormData(stay);
+    const mergedDuration =
+      stay.stayDuration === 'AUTRE' && stay.customDuration
+        ? stay.customDuration
+        : stay.stayDuration || stay.customDuration || '';
+    setFormData({
+      ...stay,
+      stayDuration: mergedDuration,
+      customDuration: ''
+    });
     setIsAdding(true);
   };
 
@@ -111,6 +119,8 @@ const AdminFurnishedStays: React.FC = () => {
         clientName: formData.clientName.trim(),
         clientPhone: (formData.clientPhone || '').trim(),
         clientIdentity: (formData.clientIdentity || '').trim(),
+        stayDuration: (formData.stayDuration || '').trim(),
+        customDuration: '',
         amount: numericAmount,
         createdBy: currentUserEmail,
         updatedAt: new Date().toISOString()
@@ -275,9 +285,9 @@ const AdminFurnishedStays: React.FC = () => {
                       </td>
                       <td className="py-4 px-6">
                         <span className="px-2.5 py-1 bg-purple-50 text-purple-700 rounded-xl text-xs font-extrabold border border-purple-100/50">
-                          {stay.stayDuration}
+                          {stay.stayDuration === 'AUTRE' && stay.customDuration ? stay.customDuration : (stay.stayDuration || stay.customDuration || '-')}
                         </span>
-                        {stay.customDuration && (
+                        {stay.stayDuration !== 'AUTRE' && stay.customDuration && (
                           <div className="text-[11px] text-gray-500 italic mt-0.5">{stay.customDuration}</div>
                         )}
                       </td>
@@ -439,33 +449,23 @@ const AdminFurnishedStays: React.FC = () => {
                   <label className="block text-xs font-bold text-gray-600 mb-1">
                     Durée du Séjour
                   </label>
-                  <select
-                    value={formData.stayDuration}
-                    onChange={(e) => setFormData({ ...formData, stayDuration: e.target.value as any })}
+                  <input
+                    type="text"
+                    list="stay-duration-suggestions"
+                    placeholder="Ex: 3 JOURS, 5 nuitées, 1 SEMAINE..."
+                    value={formData.stayDuration || ''}
+                    onChange={(e) => setFormData({ ...formData, stayDuration: e.target.value })}
                     className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-gray-900 font-medium"
-                  >
-                    <option value="3 JOURS">3 JOURS</option>
-                    <option value="1 SEMAINE">1 SEMAINE</option>
-                    <option value="2 SEMAINES">2 SEMAINES</option>
-                    <option value="1 MOIS">1 MOIS</option>
-                    <option value="AUTRE">AUTRE (À préciser)</option>
-                  </select>
+                  />
+                  <datalist id="stay-duration-suggestions">
+                    <option value="1 NUITÉE" />
+                    <option value="2 JOURS" />
+                    <option value="3 JOURS" />
+                    <option value="1 SEMAINE" />
+                    <option value="2 SEMAINES" />
+                    <option value="1 MOIS" />
+                  </datalist>
                 </div>
-
-                {formData.stayDuration === 'AUTRE' && (
-                  <div>
-                    <label className="block text-xs font-bold text-gray-600 mb-1">
-                      Préciser la durée
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Ex: 5 nuitées"
-                      value={formData.customDuration}
-                      onChange={(e) => setFormData({ ...formData, customDuration: e.target.value })}
-                      className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-gray-900 font-medium"
-                    />
-                  </div>
-                )}
 
                 <div>
                   <label className="block text-xs font-bold text-gray-600 mb-1">
@@ -478,6 +478,7 @@ const AdminFurnishedStays: React.FC = () => {
                   >
                     <option value="APPARTEMENT">APPARTEMENT</option>
                     <option value="STUDIO">STUDIO</option>
+                    <option value="STUDIO MEUBLÉ">STUDIO MEUBLÉ</option>
                     <option value="APPARTEMENT MEUBLÉ DE LUXE">APPARTEMENT MEUBLÉ DE LUXE</option>
                   </select>
                 </div>
