@@ -526,7 +526,7 @@ const AdminFurnishedStays: React.FC = () => {
               </p>
             </div>
 
-            {/* Accept terms checkbox */}
+            {/* Accept terms info */}
             <div className="flex items-center gap-3 bg-gray-50 p-4 rounded-2xl border border-gray-100">
               <input
                 type="checkbox"
@@ -536,7 +536,7 @@ const AdminFurnishedStays: React.FC = () => {
                 className="w-5 h-5 text-blue-900 rounded focus:ring-blue-500"
               />
               <label htmlFor="acceptTerms" className="text-xs font-bold text-gray-800 cursor-pointer">
-                Le client accepte et signe les 9 règles de location de l'appartement meublé.
+                Le client a pris connaissance des 9 règles de location (sur le PDF, les cases OUI et NON restent vides pour être cochées à la main).
               </label>
             </div>
 

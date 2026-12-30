@@ -1362,7 +1362,7 @@ export const generateFurnishedStayPDF = (stay: any) => {
 
     currentY += 18;
 
-    // 5. ACCEPTATION TERMES
+    // 5. ACCEPTATION TERMES (cases laissées vides pour être cochées à la main)
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     doc.setTextColor(15, 23, 42);
@@ -1370,13 +1370,8 @@ export const generateFurnishedStayPDF = (stay: any) => {
 
     // OUI
     doc.setDrawColor(0, 33, 94);
-    doc.setFillColor(stay.acceptTerms !== false ? 0 : 255, stay.acceptTerms !== false ? 33 : 255, stay.acceptTerms !== false ? 94 : 255);
-    doc.rect(margin + 120, currentY - 3, 4, 4, stay.acceptTerms !== false ? 'FD' : 'D');
-    if (stay.acceptTerms !== false) {
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(8);
-      doc.text('X', margin + 120.8, currentY + 0.2);
-    }
+    doc.setLineWidth(0.4);
+    doc.rect(margin + 120, currentY - 3, 4, 4, 'D');
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     doc.setTextColor(15, 23, 42);
@@ -1384,13 +1379,8 @@ export const generateFurnishedStayPDF = (stay: any) => {
 
     // NON
     doc.setDrawColor(0, 33, 94);
-    doc.setFillColor(stay.acceptTerms === false ? 0 : 255, stay.acceptTerms === false ? 33 : 255, stay.acceptTerms === false ? 94 : 255);
-    doc.rect(margin + 140, currentY - 3, 4, 4, stay.acceptTerms === false ? 'FD' : 'D');
-    if (stay.acceptTerms === false) {
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(8);
-      doc.text('X', margin + 140.8, currentY + 0.2);
-    }
+    doc.setLineWidth(0.4);
+    doc.rect(margin + 140, currentY - 3, 4, 4, 'D');
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     doc.setTextColor(15, 23, 42);
